@@ -25,6 +25,7 @@ import { difficulty, rarity, normalizePattern } from '../src/difficulty.js';
 import { validatePattern, MAX_PATTERN_LENGTH } from '../src/validation.js';
 import { inspectAddress, eip55Checksum } from '../src/address.js';
 import { verifyAttestation } from '../src/attestation.js';
+import { pqPolicyFromWellKnown } from '../src/pq-cosign.js';
 import { generateRequesterShare, combineScalars, verifySplitKeyClaim } from '../src/split-key.js';
 import { CHAINS, FACTORY_LABELS } from '../src/chains.js';
 
@@ -176,13 +177,18 @@ const TOOLS = [
 			if (!doc || typeof doc !== 'object') throw new Error('attestation must be an object');
 			const api = String(args?.api || DEFAULT_API).replace(/\/$/, '');
 			let issuers = null;
+			let pq = null;
 			try {
 				const r = await fetch(`${api}/.well-known/evm-vanity.json`);
-				if (r.ok) issuers = ((await r.json()).issuers || []).map((i) => i.address);
+				if (r.ok) {
+					const wellKnown = await r.json();
+					issuers = (wellKnown.issuers || []).map((i) => i.address);
+					pq = pqPolicyFromWellKnown(wellKnown);
+				}
 			} catch {
 				issuers = null;
 			}
-			const result = verifyAttestation(doc, issuers?.length ? { issuers } : {});
+			const result = verifyAttestation(doc, { ...(issuers?.length ? { issuers } : {}), ...(pq ? { pq } : {}) });
 			return { ...result, issuersPinned: !!issuers?.length, issuerSource: issuers?.length ? api : null };
 		},
 	},

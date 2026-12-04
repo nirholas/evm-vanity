@@ -4,7 +4,7 @@
 browser, across every core, with an honest account of what it costs.**
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-52%20passing-brightgreen.svg)](./tests)
+[![Tests](https://img.shields.io/badge/tests-65%20passing-brightgreen.svg)](./tests)
 [![No custody](https://img.shields.io/badge/keys-never%20leave%20your%20machine-a78bfa.svg)](#security-model)
 
 **Try it without installing anything:** `npx wrangler deploy --temporary` puts this
@@ -96,14 +96,14 @@ git clone https://github.com/nirholas/evm-vanity
 cd evm-vanity
 npm install
 npm run dev            # site on http://localhost:5181, API on http://localhost:8788
-npm test               # 52 tests
+npm test               # 65 tests
 ```
 
 Production:
 
 ```bash
 npm run build
-ATTESTATION_KEY=<32-byte hex> npm start      # one process serves site + API
+ATTESTATION_KEY=<32-byte hex> ATTESTATION_PQ_SEED=<32-byte hex> npm start   # one process serves site + API
 ```
 
 Cloudflare Workers, Docker, Cloud Run: see [docs/deploy.md](docs/deploy.md).
@@ -156,6 +156,7 @@ rather than trusted.
 | Difficulty | [`src/difficulty.js`](src/difficulty.js) | The uniform-nibble model and the EIP-55 case multiplier. |
 | Split-key | [`src/split-key.js`](src/split-key.js) | The non-custodial delegation protocol. |
 | Attestations | [`src/attestation.js`](src/attestation.js) | EIP-712 issue and verify, with the type hash a contract needs. |
+| Post-quantum co-signature | [`src/pq-cosign.js`](src/pq-cosign.js) | ML-DSA-87 co-signs every attestation, so it stays unforgeable if secp256k1 falls. |
 | HTTP API | [`server/`](server) | One Fetch handler, hosted on Node or Cloudflare, identical on both. |
 | CLI | [`cli/evm-vanity.js`](cli/evm-vanity.js) | `grind`, `delegate`, `quote`, `inspect`, `verify`, `chains`, `serve`, `mcp`. |
 | MCP server | [`mcp/index.js`](mcp/index.js) | Six tools for AI assistants. |

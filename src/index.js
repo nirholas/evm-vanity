@@ -9,5 +9,6 @@ export * from './address.js';
 export * as attestation from './attestation.js';
 export * as chains from './chains.js';
 export * as difficulty from './difficulty.js';
+export * as pqCosign from './pq-cosign.js';
 export * as splitKey from './split-key.js';
 export * as validation from './validation.js';

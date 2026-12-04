@@ -26,6 +26,7 @@ import { difficulty, rarity, formatAttempts, formatDuration, normalizePattern } 
 import { validatePattern } from '../src/validation.js';
 import { inspectAddress, eip55Checksum } from '../src/address.js';
 import { verifyAttestation } from '../src/attestation.js';
+import { pqPolicyFromWellKnown } from '../src/pq-cosign.js';
 import { generateRequesterShare, combineScalars, verifySplitKeyClaim } from '../src/split-key.js';
 import { CHAINS, FACTORY_LABELS, probeFactories } from '../src/chains.js';
 
@@ -273,15 +274,20 @@ async function cmdVerify() {
 	// Pin against the issuer's published list when we can reach it. Without a
 	// pin, a self-signed forgery passes the signature check, so say which ran.
 	let issuers = null;
+	let pq = null;
 	const api = String(flags.api || DEFAULT_API).replace(/\/$/, '');
 	try {
 		const r = await fetch(`${api}/.well-known/evm-vanity.json`);
-		if (r.ok) issuers = ((await r.json()).issuers || []).map((i) => i.address);
+		if (r.ok) {
+			const wellKnown = await r.json();
+			issuers = (wellKnown.issuers || []).map((i) => i.address);
+			pq = pqPolicyFromWellKnown(wellKnown);
+		}
 	} catch {
 		issuers = null;
 	}
 
-	const result = verifyAttestation(doc, issuers?.length ? { issuers } : {});
+	const result = verifyAttestation(doc, { ...(issuers?.length ? { issuers } : {}), ...(pq ? { pq } : {}) });
 	if (flags.json) {
 		console.log(JSON.stringify({ ...result, issuersPinned: !!issuers?.length, issuerSource: issuers?.length ? api : null }, null, 2));
 		process.exitCode = result.valid ? 0 : 1;

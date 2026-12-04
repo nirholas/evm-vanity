@@ -12,7 +12,7 @@
  */
 
 import { createRouter, json, text, body, assert, HttpError } from './router.mjs';
-import { issuerKey, publicIssuers } from './keys.mjs';
+import { issuerKey, publicIssuers, pqCoSigner, publicPqCosign, pqVerifyPolicy } from './keys.mjs';
 import { difficulty, rarity, normalizePattern, formatDuration, expectedAttempts, DIFFICULTY_MODEL } from '../src/difficulty.js';
 import { inspectAddress, eip55Checksum, addressMatchesPattern } from '../src/address.js';
 import { validatePattern, MAX_PATTERN_LENGTH } from '../src/validation.js';
@@ -146,7 +146,7 @@ router.post('/api/attest', async ({ req, env }) => {
 		throw new HttpError(400, err.message);
 	}
 
-	const attestation = signAttestation({ core, signingKey: key.privateKey });
+	const attestation = signAttestation({ core, signingKey: key.privateKey, pq: pqCoSigner(env) });
 	return json({
 		attestation,
 		issuer: key.address,
@@ -163,7 +163,7 @@ router.post('/api/verify', async ({ req, env }) => {
 	const b = await body(req);
 	const doc = b.attestation ?? b;
 	assert(doc && typeof doc === 'object', 'send { "attestation": { … } }');
-	const result = verifyAttestation(doc, { issuers: publicIssuers(env).map((i) => i.address) });
+	const result = verifyAttestation(doc, { issuers: publicIssuers(env).map((i) => i.address), pq: pqVerifyPolicy(env) });
 	return json(result);
 });
 
@@ -203,6 +203,7 @@ router.post('/api/splitkey/grind', async ({ req, env }) => {
 			nonCustody: { requesterPoint: p1, grinderPoint },
 		}),
 		signingKey: key.privateKey,
+		pq: pqCoSigner(env),
 	});
 
 	return json({
@@ -264,6 +265,7 @@ router.get('/.well-known/evm-vanity.json', ({ env, url }) => json({
 	protocols: { attestation: 'evm-vanity-attestation/v1', splitKey: SPLIT_KEY_PROTOCOL, difficultyModel: DIFFICULTY_MODEL },
 	eip712: { typeHash: TYPE_HASH, domainSeparator: DOMAIN_SEPARATOR_HEX, type: ATTESTATION_TYPE },
 	issuers: publicIssuers(env),
+	pqCosign: publicPqCosign(env),
 	endpoints: {
 		quote: `${url.origin}/api/quote`,
 		inspect: `${url.origin}/api/inspect`,

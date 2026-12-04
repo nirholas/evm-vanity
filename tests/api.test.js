@@ -154,3 +154,24 @@ test('CORS preflight is answered', async () => {
 	assert.equal(res.status, 204);
 	assert.equal(res.headers.get('access-control-allow-origin'), '*');
 });
+
+test('issued attestations carry an ML-DSA-87 co-signature under the published key', async () => {
+	const wellKnown = await call('/.well-known/evm-vanity.json');
+	const block = wellKnown.json.pqCosign;
+	assert.equal(block.alg, 'ML-DSA-87');
+	assert.equal(block.keys.length, 1);
+	assert.match(block.keys[0].kid, /^mldsa87:[0-9a-f]{32}$/);
+
+	const account = eip55Checksum(addressFromPrivateKey(secp256k1.utils.randomSecretKey()));
+	const issued = await call('/api/attest', { account, prefix: account.slice(2, 4).toLowerCase(), attempts: 100 });
+	assert.equal(issued.status, 200);
+	assert.equal(issued.json.attestation.pq.kid, block.keys[0].kid);
+
+	const ok = await call('/api/verify', { attestation: issued.json.attestation });
+	assert.equal(ok.json.valid, true, JSON.stringify(ok.json.checks.filter((c) => !c.pass)));
+	assert.equal(ok.json.checks.find((c) => c.id === 'pqCosign').pass, true);
+
+	const forged = { ...issued.json.attestation, pq: { ...issued.json.attestation.pq, kid: 'mldsa87:' + '0'.repeat(32) } };
+	const rejected = await call('/api/verify', { attestation: forged });
+	assert.equal(rejected.json.valid, false);
+});

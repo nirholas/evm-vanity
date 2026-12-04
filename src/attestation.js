@@ -30,6 +30,7 @@ import { bytesToHex, hexToBytes, concatBytes, utf8ToBytes } from '@noble/hashes/
 import { addressFromPoint, eip55Checksum, addressMatchesPattern } from './address.js';
 import { nonCustodyHolds, parsePoint } from './split-key.js';
 import { expectedAttempts } from './difficulty.js';
+import { ATTESTATION_PQ_PURPOSE, evaluatePqCosign } from './pq-cosign.js';
 
 export const ATTESTATION_PROTOCOL = 'evm-vanity-attestation/v1';
 
@@ -207,12 +208,17 @@ export function buildAttestation({ account, pattern, format, attempts, nonCustod
  * The signature is 65 bytes, `r ‖ s ‖ v` with `v ∈ {27, 28}`: the layout
  * `ecrecover` expects, so the same document verifies in Solidity unchanged.
  *
+ * With `pq` (a signer from `pqSignerFromSeed`), the same EIP-712 digest is also
+ * co-signed with ML-DSA-87 into a `pq` field. The field is outside the EIP-712
+ * struct, so the digest and the on-chain check do not change.
+ *
  * @param {object} p
  * @param {object} p.core
  * @param {string|Uint8Array} p.signingKey 32-byte secp256k1 private key
+ * @param {{ cosign: Function } | null} [p.pq] optional post-quantum co-signer
  * @returns {object} the signed attestation
  */
-export function signAttestation({ core, signingKey }) {
+export function signAttestation({ core, signingKey, pq = null }) {
 	const key = typeof signingKey === 'string' ? hexToBytes(signingKey.replace(/^0x/, '')) : signingKey;
 	if (key.length !== 32) throw new Error('signingKey must be 32 bytes');
 
@@ -222,12 +228,14 @@ export function signAttestation({ core, signingKey }) {
 	const recovered = secp256k1.sign(digest, key, { prehash: false, format: 'recovered' });
 	const ethSignature = concatBytes(recovered.subarray(1), new Uint8Array([27 + recovered[0]]));
 
+	const issuer = eip55Checksum(addressFromPoint(secp256k1.Point.fromBytes(secp256k1.getPublicKey(key, false))));
 	return {
 		...core,
 		digest: `0x${bytesToHex(digest)}`,
 		signature: `0x${bytesToHex(ethSignature)}`,
-		issuer: eip55Checksum(addressFromPoint(secp256k1.Point.fromBytes(secp256k1.getPublicKey(key, false)))),
+		issuer,
 		signatureScheme: 'eip712-ecdsa-secp256k1',
+		...(pq ? { pq: pq.cosign({ purpose: ATTESTATION_PQ_PURPOSE, issuer, message: digest }) } : {}),
 	};
 }
 
@@ -262,6 +270,10 @@ export function recoverIssuer(attestation) {
  * @param {string[]} [opts.issuers] addresses that are allowed to have signed it.
  *   Without this, a self-signed forgery passes the signature check, and the
  *   audit says so.
+ * @param {{ keys: unknown, require?: boolean }} [opts.pq] the issuer's published
+ *   ML-DSA-87 keys (`pqCosign` in /.well-known/evm-vanity.json). With it, the
+ *   post-quantum co-signature counts toward `valid`; with `require`, a document
+ *   without one fails (the downgrade defence).
  * @param {number} [opts.now=Date.now()]
  * @param {number} [opts.freshnessWindowMs]
  * @returns {{ valid: boolean, checks: Array<{id:string,label:string,pass:boolean,detail:string}>, account: string, issuer: string }}
@@ -372,10 +384,56 @@ export function verifyAttestation(attestation, opts = {}) {
 		}
 	}
 
+	// 8. The post-quantum co-signature, when there is one or the verifier requires it.
+	{
+		const pqCheck = checkPqCosign(attestation, opts.pq);
+		if (pqCheck) add('pqCosign', 'Post-quantum co-signature (ML-DSA-87)', pqCheck.pass, pqCheck.detail);
+	}
+
 	return {
-		valid: checks.every((c) => c.pass),
+		// Without published keys the co-signature cannot be judged, so it is
+		// reported but does not decide validity; with them it always does.
+		valid: checks.every((c) => c.pass || (c.id === 'pqCosign' && !opts.pq)),
 		checks,
 		account: attestation.account || '',
 		issuer,
+	};
+}
+
+/**
+ * Judge a document's ML-DSA-87 co-signature against a key policy.
+ * Returns null when there is nothing to report: no co-signature and none required.
+ *
+ * @param {object} attestation
+ * @param {{ keys: unknown, require?: boolean } | undefined} policy
+ * @returns {{ pass: boolean, detail: string } | null}
+ */
+export function checkPqCosign(attestation, policy) {
+	if (attestation?.pq == null && !policy?.require) return null;
+	if (!policy) {
+		return {
+			pass: false,
+			detail: `co-signed by ${attestation.pq?.kid || 'an unnamed key'}; supply the issuer's published ML-DSA-87 keys (pqCosign in /.well-known/evm-vanity.json) to verify it`,
+		};
+	}
+	let digest;
+	try {
+		digest = attestationDigest(attestation);
+	} catch (err) {
+		return { pass: false, detail: `cannot compute the digest to check: ${err.message}` };
+	}
+	const r = evaluatePqCosign(attestation.pq, {
+		purpose: ATTESTATION_PQ_PURPOSE,
+		issuer: String(attestation.issuer || ''),
+		message: digest,
+	}, policy);
+	if (r.ok) {
+		return { pass: true, detail: r.verified ? `ML-DSA-87 co-signature verifies under ${r.kid}` : 'no co-signature (not required by this verifier)' };
+	}
+	return {
+		pass: false,
+		detail: r.reason === 'pq_required'
+			? 'a post-quantum co-signature is required but missing (possible downgrade)'
+			: `post-quantum co-signature rejected: ${r.reason}`,
 	};
 }
