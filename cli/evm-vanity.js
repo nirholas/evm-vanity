@@ -15,7 +15,7 @@
  * no network at all.
  */
 
-import { writeFileSync } from 'node:fs';
+import { closeSync, fchmodSync, openSync, writeSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { createInterface } from 'node:readline/promises';
@@ -30,7 +30,7 @@ import { pqPolicyFromWellKnown } from '../src/pq-cosign.js';
 import { generateRequesterShare, combineScalars, verifySplitKeyClaim } from '../src/split-key.js';
 import { CHAINS, FACTORY_LABELS, probeFactories } from '../src/chains.js';
 
-const DEFAULT_API = process.env.EVM_VANITY_API || 'https://evm-vanity.dev';
+const DEFAULT_API = process.env.EVM_VANITY_API || 'https://evm-vanity.nirholas.workers.dev';
 
 const argv = process.argv.slice(2);
 const command = argv[0];
@@ -132,10 +132,10 @@ async function cmdGrind() {
 		const password = await readPassword();
 		const { Wallet } = await import('ethers');
 		const json = await new Wallet(result.privateKey).encrypt(password);
-		writeFileSync(String(flags.keystore), json);
+		writeSecretFile(String(flags.keystore), json);
 	}
 	if (flags.out) {
-		writeFileSync(String(flags.out), JSON.stringify({ address: result.addressChecksum, privateKey: result.privateKey }, null, 2));
+		writeSecretFile(String(flags.out), JSON.stringify({ address: result.addressChecksum, privateKey: result.privateKey }, null, 2));
 	}
 
 	if (flags.json) {
@@ -198,7 +198,7 @@ async function cmdDelegate() {
 		if (flags.keystore) {
 			const password = await readPassword();
 			const { Wallet } = await import('ethers');
-			writeFileSync(String(flags.keystore), await new Wallet(combined.privateKey).encrypt(password));
+			writeSecretFile(String(flags.keystore), await new Wallet(combined.privateKey).encrypt(password));
 		}
 
 		if (flags.json) {
@@ -378,6 +378,21 @@ function readPattern() {
 /** @param {{prefix:string,suffix:string}} pattern @returns {string} */
 function describe(pattern) {
 	return `0x${pattern.prefix || ''}…${pattern.suffix || ''}`;
+}
+
+/**
+ * Write a file that holds key material so only its owner can read it. The mode
+ * is applied before any byte is written, and to a file that already existed, so
+ * a key is never briefly or permanently world-readable.
+ */
+function writeSecretFile(path, text) {
+	const fd = openSync(path, 'w', 0o600);
+	try {
+		fchmodSync(fd, 0o600);
+		writeSync(fd, text);
+	} finally {
+		closeSync(fd);
+	}
 }
 
 /** Read a keystore password without echoing it into the terminal history. */
