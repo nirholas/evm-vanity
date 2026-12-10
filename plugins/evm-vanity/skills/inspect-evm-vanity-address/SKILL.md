@@ -18,7 +18,7 @@ It validates the 0x address, checks the EIP-55 checksum (a mixed-case address th
 ## Verify a provenance attestation
 
 ```bash
-npx -y evm-vanity verify attestation.json --api https://evm-vanity.dev
+npx -y evm-vanity verify attestation.json --api https://evm-vanity.nirholas.workers.dev
 ```
 
 Every claim is recomputed rather than trusted: the pattern, the difficulty claim, the freshness nonce, the split-key non-custody equation, and the recovered EIP-712 signer. The issuer list is fetched from `<api>/.well-known/evm-vanity.json` when reachable, and the result states whether issuers were pinned (`issuersPinned`). MCP equivalent: `vanity_verify_attestation` with `attestation` (object) and `api`.

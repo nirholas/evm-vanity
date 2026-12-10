@@ -1,8 +1,8 @@
 # evm-vanity
 
-> Open-source EVM vanity wallet generator: grind a 0x address in your browser, delegate hard patterns with secp256k1 split-key grinding that cannot expose your key, and verify EIP-712 provenance attestations on chain.
+> Open-source EVM vanity wallet generator: grind a custom 0x address in your browser or CLI, delegate hard patterns with secp256k1 split-key grinding that cannot expose your key, and verify EIP-712 attestations. Keys are generated locally.
 
-evm-vanity is an open-source repository by nirholas, part of the three.ws ecosystem.
+evm-vanity is an open-source repository by nirholas, part of the three.ws ecosystem. Live site: https://evm-vanity.nirholas.workers.dev
 
 ## Docs
 
@@ -23,6 +23,6 @@ evm-vanity is an open-source repository by nirholas, part of the three.ws ecosys
 - [Source](https://github.com/nirholas/evm-vanity)
 - [Issues](https://github.com/nirholas/evm-vanity/issues)
 - [Discussions](https://github.com/nirholas/evm-vanity/discussions)
-- [Homepage](https://evm-vanity.gold-cornucopia.workers.dev)
+- [Homepage](https://evm-vanity.nirholas.workers.dev)
 - [three.ws](https://three.ws): the platform this is part of
 - [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)

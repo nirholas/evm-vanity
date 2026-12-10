@@ -6,6 +6,9 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = "dist"
 binding = "ASSETS"
+# Serve docs.html and the other pages as themselves. The default would redirect
+# /docs.html to /docs, which no canonical link or sitemap entry uses.
+html_handling = "none"
 
 # Attestations are signed with this key. Set it once with:
 #   npx wrangler secret put ATTESTATION_KEY

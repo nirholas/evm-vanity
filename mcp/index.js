@@ -30,7 +30,7 @@ import { generateRequesterShare, combineScalars, verifySplitKeyClaim } from '../
 import { CHAINS, FACTORY_LABELS } from '../src/chains.js';
 
 const PKG = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const DEFAULT_API = process.env.EVM_VANITY_API || 'https://evm-vanity.dev';
+const DEFAULT_API = process.env.EVM_VANITY_API || 'https://evm-vanity.nirholas.workers.dev';
 
 /** Guard rail so an assistant cannot pin the host machine indefinitely. */
 const GRIND_MAX_MS = Number(process.env.EVM_VANITY_MAX_GRIND_MS || 120_000);

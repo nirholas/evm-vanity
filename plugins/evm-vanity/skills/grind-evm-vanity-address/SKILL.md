@@ -28,10 +28,10 @@ Flags: `--prefix <hex>`, `--suffix <hex>`, `--cores <n>` (default every core), `
 ## Delegate hard patterns without exposing the key
 
 ```bash
-npx -y evm-vanity delegate --prefix beef --api https://evm-vanity.dev
+npx -y evm-vanity delegate --prefix beef --api https://evm-vanity.nirholas.workers.dev
 ```
 
-Split-key grinding: a secret scalar k1 stays local, the remote service searches offsets k2 against the public point P1 and returns k2, which is useless without k1. The final key is combined and re-verified locally. The API base defaults to `EVM_VANITY_API` or `https://evm-vanity.dev`. MCP equivalent: `vanity_split_key_grind` (`api`, `maxRounds`, default 5). Prefer this over local grinding for any wallet that will hold value.
+Split-key grinding: a secret scalar k1 stays local, the remote service searches offsets k2 against the public point P1 and returns k2, which is useless without k1. The final key is combined and re-verified locally. The API base defaults to `EVM_VANITY_API` or `https://evm-vanity.nirholas.workers.dev`. MCP equivalent: `vanity_split_key_grind` (`api`, `maxRounds`, default 5). Prefer this over local grinding for any wallet that will hold value.
 
 ## Rules for the agent
 

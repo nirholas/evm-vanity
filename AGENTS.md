@@ -4,29 +4,23 @@ Operating notes for AI coding agents (Claude Code, Codex, Cursor, Copilot and ot
 
 ## What this repository is
 
-Open-source EVM vanity wallet generator: grind a 0x address in your browser, delegate hard patterns with secp256k1 split-key grinding that cannot expose your key, and verify EIP-712 provenance attestations on chain.
+An EVM vanity address generator: a browser site (pure JavaScript secp256k1 grinder, one Web Worker per core), an HTTP API, a CLI and an MCP server, with split-key delegation and EIP-712 attestations.
 
-- Homepage: https://evm-vanity.gold-cornucopia.workers.dev
+- Homepage: https://evm-vanity.nirholas.workers.dev
 - Source: https://github.com/nirholas/evm-vanity
 - Primary language: JavaScript
 - License: Apache License 2.0 (see the LICENSE file)
 
 ## Repository layout
 
-- `cli/`
-- `docs/`
-- `mcp/`
-- `public/`
-- `server/`
-- `src/`
-- `tests/`
-- `worker/`
-- `README.md`
-- `LICENSE`
-- `CONTRIBUTING.md`
-- `SECURITY.md`
-- `package.json`
-- `Dockerfile`
+- `src/`: the library (grinders, split-key, EIP-712 attestations, post-quantum co-signature, difficulty model, chain registry) and `src/ui/` for the site.
+- `index.html`, `delegate.html`, `chains.html`, `verify.html`, `docs.html`: the five Vite pages. Their canonical, Open Graph and Twitter tags use the live site host.
+- `server/`: one Fetch handler (`app.mjs`) shared by the Node server (`index.mjs`) and the Cloudflare Worker (`worker/index.js`), plus the discovery documents. `POST /api/grind` is custodial and stays off unless `ALLOW_SERVER_GRIND=1`.
+- `cli/evm-vanity.js` and `mcp/index.js`: the command line and the MCP server (`evm-vanity mcp`). Files that hold key material are written through `writeSecretFile` (mode 0600).
+- `public/`: static files copied into the build (`favicon.svg`, `og.png`).
+- `tests/`: `node --test` suites. `docs/`: difficulty model, protocols, deploy guide.
+- `wrangler.toml`: Worker config. `html_handling = "none"` is deliberate, so `/docs.html` is served as itself instead of redirecting to `/docs`.
+- Never log, print or transmit a private key from the browser grind path. `SECURITY.md` lists the promises the tests pin.
 
 Tests live in `tests/`. Add or update a test next to the code you change.
 
@@ -45,6 +39,7 @@ npm install
 | build | `npm run build` |
 | test | `npm test` |
 | build image | `docker build .` |
+| deploy the Worker | `npm run build && npx wrangler deploy` |
 
 Run the test and lint commands above before you consider a change finished. If a command fails on code you did not touch, say so in your report instead of silently skipping it.
 

@@ -5,7 +5,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "author": "nirholas <support@three.ws>",
-  "homepage": "https://github.com/nirholas/evm-vanity",
+  "homepage": "https://evm-vanity.nirholas.workers.dev",
   "repository": { "type": "git", "url": "git+https://github.com/nirholas/evm-vanity.git" },
   "bugs": { "url": "https://github.com/nirholas/evm-vanity/issues" },
   "keywords": [

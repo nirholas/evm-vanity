@@ -10,8 +10,8 @@ Expect an acknowledgement within 72 hours.
 ## Entropy: the thing that actually breaks these tools
 
 In 2022 the most popular EVM vanity generator, Profanity, seeded its search from
-a 32-bit value. Every key it had produced was therefore searchable, and tens of
-millions of dollars were drained from addresses it generated. Any vanity grinder
+a 32-bit value. Every key it had produced was therefore searchable, and wallets
+worth well over $100 million were drained from addresses it generated. Any vanity grinder
 should be judged on this first.
 
 | Defence | Where |
@@ -34,6 +34,7 @@ should be judged on this first.
 - **`POST /api/grind` is custodial.** It returns a private key over the network
   and is disabled unless an operator sets `ALLOW_SERVER_GRIND=1`. Treat any key
   it produces as compromised for anything of value.
+- **`--out` writes the private key in plaintext.** The CLI creates that file (and any `--keystore` file) with mode 0600 and tightens an existing file to 0600, but it is still unencrypted on disk. Prefer `--keystore`, which is encrypted.
 - **An attestation is not proof that no copy was kept.** It proves the issuer
   signed a set of facts. Only grinding it yourself, or split-key delegation,
   proves nobody else could hold the key. The `format` field says which applied.
